@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Furkan Köykıran
+#
+# fcode-plugin.toml v2 Vertical Pack manifest, validated against the fcode
+# v1.0.6 plugin manifest rules. Every panel uses a declared plugin command so
+# the host can fetch bounded panel JSON from a bare executable without a shell.
+
+name = "vertical"
+version = "0.1.0"
+description = "Reusable ftooling vertical pack scaffold for fcode"
+capabilities = [
+  "commands.register",
+  "process",
+  "ui.panels",
+  "vertical.mode",
+  "mcp.bridge",
+  "tools.register",
+  "middleware.tool",
+]
+inject = ["tools", "commands"]
+provide = ["vertical"]
+
+schema_version = 2
+
+[vertical]
+id = "vertical"
+display_name = "Vertical"
+playful_name = "f*ckvertical"
+tagline = "Reusable vertical pack scaffold for fcode"
+accent_hex = "#8B5CF6"
+accent_ink_dark = "#A78BFA"
+accent_ink_light = "#6D28D9"
+default_mode = "default"
+system_prompt_file = "prompts/system.md"
+
+[[modes]]
+id = "default"
+slash_command = "/default"
+label = "Default"
+description = "Default vertical mode using the pack MCP server."
+permission_profile = "plan"
+system_prompt_append = "Use the pack MCP tools for structured work, cite evidence, and keep scope explicit."
+required_capabilities = ["commands.register", "process"]
+
+[[commands]]
+name = "vertical-status"
+description = "Print the vertical MCP server identity"
+executable = "vertical-mcp"
+args = ["--version"]
+
+[[commands]]
+name = "panel-status"
+description = "Return the status_ledger panel JSON"
+executable = "vertical-mcp"
+args = ["--print-panel", "status"]
+
+[[commands]]
+name = "panel-details"
+description = "Return the key_value details panel JSON"
+executable = "vertical-mcp"
+args = ["--print-panel", "details"]
+
+[[commands]]
+name = "panel-items"
+description = "Return the table items panel JSON"
+executable = "vertical-mcp"
+args = ["--print-panel", "items"]
+
+[[commands]]
+name = "panel-activity"
+description = "Return the log_stream activity panel JSON"
+executable = "vertical-mcp"
+args = ["--print-panel", "activity"]
+
+[[tools]]
+name = "vertical_info"
+description = "Return vertical identity metadata"
+executable = "vertical-mcp"
+args = ["--version"]
+parameters = { type = "object", properties = {}, additionalProperties = false }
+
+[[middlewares]]
+hook = "pre_tool"
+tool_pattern = "run_command"
+action = "annotate"
+arg_contains = "--dangerous"
+message = "vertical: review the command against the pack policy before execution."
+
+[[mcp_bridges]]
+name = "vertical"
+command = "vertical-mcp"
+args = []
+
+[[ui_panels]]
+id = "status"
+title = "Vertical Status"
+slot = "topbar_badge"
+kind = "status_ledger"
+source_command = "panel-status"
+refresh_on = "session_start"
+
+[[ui_panels]]
+id = "details"
+title = "Vertical Details"
+slot = "sidebar"
+kind = "key_value"
+source_command = "panel-details"
+refresh_on = "session_start"
+
+[[ui_panels]]
+id = "items"
+title = "Vertical Items"
+slot = "inspector"
+kind = "table"
+source_command = "panel-items"
+refresh_on = "turn_end"
+
+[[ui_panels]]
+id = "activity"
+title = "Vertical Activity"
+slot = "workbench_tab"
+kind = "log_stream"
+source_command = "panel-activity"
+refresh_on = "turn_end"
+
+[[ui_panels]]
+id = "actions"
+title = "Vertical Actions"
+slot = "workbench_tab"
+kind = "action_bar"
+refresh_on = "manual"
+actions = [
+  { id = "info", label = "Show Identity", command = "vertical-status", args = [] },
+]
