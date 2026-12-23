@@ -82,6 +82,9 @@ All Cargo invocations use `CARGO_BUILD_JOBS=2` by default.
 - Obsidian Dark surfaces: `#090D12`; Bone Light surfaces: `#F4F5F7`.
 - One surgical accent per vertical; define `accent_hex`, `accent_ink_dark` and
   `accent_ink_light` in `[vertical]`.
+- The template ships Steel Slate defaults: `#64748B` accent, `#94A3B8` ink on
+  Obsidian Dark (`#090D12`) and `#475569` ink on Bone Light (`#F4F5F7`), both
+  at WCAG AA contrast or better. Hydrate with `--accent` to change them.
 - Formal names in binaries, package ids, URLs and metadata; playful `f*ck...`
   wordmarks only in product surfaces.
 

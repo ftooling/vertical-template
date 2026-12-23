@@ -35,6 +35,18 @@ def contrast(first: str, second: str) -> float:
 
 
 class HydrateTemplateTest(unittest.TestCase):
+    def test_template_default_accent_is_accessible_steel_slate(self) -> None:
+        plugin = tomllib.loads((ROOT / "plugin" / "fcode-plugin.toml").read_text(encoding="utf-8"))
+        vertical = plugin["vertical"]
+        self.assertEqual(vertical["accent_hex"], "#64748B")
+        self.assertEqual(vertical["accent_ink_dark"], "#94A3B8")
+        self.assertEqual(vertical["accent_ink_light"], "#475569")
+        self.assertGreaterEqual(contrast(vertical["accent_ink_dark"], "#090D12"), 4.5)
+        self.assertGreaterEqual(contrast(vertical["accent_ink_light"], "#F4F5F7"), 4.5)
+        for mode in plugin["modes"]:
+            for capability in mode["required_capabilities"]:
+                self.assertIn(capability, plugin["capabilities"])
+
     def test_hydrates_acme_in_seconds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "acme"
@@ -97,6 +109,7 @@ class HydrateTemplateTest(unittest.TestCase):
             }
             for capability in mode["required_capabilities"]:
                 self.assertIn(capability, allowed_capabilities)
+                self.assertIn(capability, plugin["capabilities"])
             command_names = {command["name"] for command in plugin["commands"]}
             self.assertIn("acme-panel-status", command_names)
             self.assertEqual(

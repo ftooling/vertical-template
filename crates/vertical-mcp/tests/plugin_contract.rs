@@ -70,6 +70,34 @@ fn valid_hex_colour(value: &str) -> bool {
         && value[1..].bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
+fn srgb_channel(value: u8) -> f64 {
+    let srgb = f64::from(value) / 255.0;
+    if srgb <= 0.04045 {
+        srgb / 12.92
+    } else {
+        ((srgb + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn hex_byte(colour: &str, start: usize) -> u8 {
+    u8::from_str_radix(&colour[start..start + 2], 16).expect("valid hex colour")
+}
+
+fn luminance(colour: &str) -> f64 {
+    0.2126 * srgb_channel(hex_byte(colour, 1))
+        + 0.7152 * srgb_channel(hex_byte(colour, 3))
+        + 0.0722 * srgb_channel(hex_byte(colour, 5))
+}
+
+fn contrast(first: &str, second: &str) -> f64 {
+    let (high, low) = if luminance(first) >= luminance(second) {
+        (luminance(first), luminance(second))
+    } else {
+        (luminance(second), luminance(first))
+    };
+    (high + 0.05) / (low + 0.05)
+}
+
 #[test]
 fn template_manifest_satisfies_fcode_host_v2_contract() {
     let manifest: Toml = toml::from_str(PLUGIN_TOML).expect("plugin manifest parses");
@@ -107,17 +135,19 @@ fn template_manifest_satisfies_fcode_host_v2_contract() {
     assert_eq!(text(vertical, "id", "vertical"), plugin_name);
     assert!(!text(vertical, "display_name", "vertical").trim().is_empty());
     assert!(text(vertical, "playful_name", "vertical").starts_with("f*ck"));
-    assert!(valid_hex_colour(text(vertical, "accent_hex", "vertical")));
-    assert!(valid_hex_colour(text(
-        vertical,
-        "accent_ink_dark",
-        "vertical"
-    )));
-    assert!(valid_hex_colour(text(
-        vertical,
-        "accent_ink_light",
-        "vertical"
-    )));
+    let accent_hex = text(vertical, "accent_hex", "vertical");
+    let accent_ink_dark = text(vertical, "accent_ink_dark", "vertical");
+    let accent_ink_light = text(vertical, "accent_ink_light", "vertical");
+    assert!(valid_hex_colour(accent_hex));
+    assert!(valid_hex_colour(accent_ink_dark));
+    assert!(valid_hex_colour(accent_ink_light));
+    // Default template brand is Steel Slate, never the banned violet.
+    assert_eq!(accent_hex, "#64748B");
+    assert_eq!(accent_ink_dark, "#94A3B8");
+    assert_eq!(accent_ink_light, "#475569");
+    // WCAG AA contrast on Obsidian Dark and Bone Light surfaces.
+    assert!(contrast(accent_ink_dark, "#090D12") >= 4.5);
+    assert!(contrast(accent_ink_light, "#F4F5F7") >= 4.5);
     let default_mode = text(vertical, "default_mode", "vertical");
     let plugin_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugin");
     assert!(
@@ -143,6 +173,10 @@ fn template_manifest_satisfies_fcode_host_v2_contract() {
         for capability in array(mode, "required_capabilities", id) {
             let capability = capability.as_str().expect("capability");
             assert!(ALLOWED_CAPABILITIES.contains(&capability), "{capability}");
+            assert!(
+                capabilities.contains(capability),
+                "{id}: required capability {capability} is not declared in top-level capabilities"
+            );
         }
     }
 

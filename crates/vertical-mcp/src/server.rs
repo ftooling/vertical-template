@@ -33,9 +33,9 @@ impl VerticalServer {
             slug: "vertical".to_string(),
             display_name: DISPLAY_NAME.to_string(),
             playful_name: PLAYFUL_NAME.to_string(),
-            accent_hex: "#8B5CF6".to_string(),
-            accent_ink_dark: "#A78BFA".to_string(),
-            accent_ink_light: "#6D28D9".to_string(),
+            accent_hex: "#64748B".to_string(),
+            accent_ink_dark: "#94A3B8".to_string(),
+            accent_ink_light: "#475569".to_string(),
         })
     }
 

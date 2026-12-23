@@ -152,9 +152,9 @@ def rewrite_text(text: str, *, slug: str, playful: str, display_name: str, tagli
         ("VerticalServer", f"{pascal}Server"),
         ("f*ckvertical", playful),
         ("https://github.com/ftooling/vertical-template", f"https://github.com/ftooling/{slug}"),
-        ("#8B5CF6", accent),
-        ("#A78BFA", ink_dark),
-        ("#6D28D9", ink_light),
+        ("#64748B", accent),
+        ("#94A3B8", ink_dark),
+        ("#475569", ink_light),
     ]
     for old, new in replacements:
         text = text.replace(old, new)
