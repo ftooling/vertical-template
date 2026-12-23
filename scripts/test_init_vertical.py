@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -141,6 +142,7 @@ class HydrateTemplateTest(unittest.TestCase):
             self.assertTrue((dest / "crates" / "acme-mcp" / "tests" / "plugin_contract.rs").is_file())
             server_lib = (dest / "crates" / "acme-mcp" / "src" / "lib.rs").read_text(encoding="utf-8")
             self.assertIn("AcmeServer", server_lib)
+            self.assertNotIn("VerticalServer", server_lib)
 
             lock = json.loads((dest / "crates" / "acme-mcp" / "schema-lock.json").read_text(encoding="utf-8"))
             self.assertIn("acme_info", lock["tools"])
@@ -173,6 +175,31 @@ class HydrateTemplateTest(unittest.TestCase):
                 for package in json.loads(metadata.stdout)["packages"]
             }
             self.assertEqual(packages, {"acme-core", "acme-mcp"})
+
+            workspace = tomllib.loads((dest / "Cargo.toml").read_text(encoding="utf-8"))
+            self.assertEqual(workspace["workspace"]["lints"]["rust"]["unsafe_code"], "forbid")
+            for crate in ("acme-core", "acme-mcp"):
+                crate_manifest = tomllib.loads(
+                    (dest / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8")
+                )
+                self.assertEqual(crate_manifest["lints"], {"workspace": True})
+
+            if shutil.which("cargo") is not None:
+                fmt_probe = subprocess.run(
+                    ["cargo", "fmt", "--version"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if fmt_probe.returncode == 0:
+                    fmt = subprocess.run(
+                        ["cargo", "fmt", "--all", "--", "--check"],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                        cwd=dest,
+                    )
+                    self.assertEqual(fmt.returncode, 0, fmt.stdout + fmt.stderr)
 
     def test_rejects_invalid_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

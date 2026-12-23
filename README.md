@@ -23,7 +23,9 @@ cargo run -p acme-mcp -- --print-panel status
 The hydrator copies this tree, renames `vertical-core` / `vertical-mcp` and
 the `vertical_*` identifiers to the new slug, rewrites the plugin manifest,
 derives accessible ink colours from `--accent` when explicit inks are not
-passed, and drops the hydrator itself from the generated repository.
+passed, runs `cargo fmt --all` when cargo and rustfmt are available so the
+fresh repository passes `cargo fmt --all -- --check` immediately, and drops
+the hydrator itself from the generated repository.
 
 Run the scaffold tests:
 

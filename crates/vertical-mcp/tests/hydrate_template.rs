@@ -110,4 +110,22 @@ fn hydration_scaffolds_a_clean_vertical() {
         .collect();
     assert!(names.contains(&"acme-core"), "names: {names:?}");
     assert!(names.contains(&"acme-mcp"), "names: {names:?}");
+
+    let probe = Command::new("cargo")
+        .args(["fmt", "--version"])
+        .output()
+        .expect("cargo fmt probe");
+    if probe.status.success() {
+        let fmt = Command::new("cargo")
+            .args(["fmt", "--all", "--", "--check"])
+            .current_dir(&dest)
+            .output()
+            .expect("cargo fmt check");
+        assert!(
+            fmt.status.success(),
+            "hydrated repo is not rustfmt clean:\n{}{}",
+            String::from_utf8_lossy(&fmt.stdout),
+            String::from_utf8_lossy(&fmt.stderr)
+        );
+    }
 }

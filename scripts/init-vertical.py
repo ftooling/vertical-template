@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -192,6 +193,39 @@ def rewrite_text(text: str, *, slug: str, playful: str, display_name: str, tagli
     return text
 
 
+def format_hydrated(dest: Path) -> bool:
+    """Run `cargo fmt --all` when cargo and rustfmt are available.
+
+    Renaming `vertical-core`/`vertical-mcp` changes the alphabetical order of
+    `use` declarations, so a fresh hydration must be formatted before it can
+    pass `cargo fmt --all -- --check`. Returns True when formatting ran.
+    """
+    cargo = shutil.which("cargo")
+    if cargo is None:
+        return False
+    probe = subprocess.run(
+        [cargo, "fmt", "--version"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if probe.returncode != 0:
+        return False
+    formatted = subprocess.run(
+        [cargo, "fmt", "--all"],
+        cwd=dest,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if formatted.returncode != 0:
+        raise SystemExit(
+            "error: cargo fmt --all failed after hydration:\n"
+            f"{formatted.stdout}{formatted.stderr}"
+        )
+    return True
+
+
 def hydrate(args: argparse.Namespace) -> Path:
     slug = args.slug
     playful = args.playful
@@ -253,7 +287,12 @@ def hydrate(args: argparse.Namespace) -> Path:
             else:
                 shutil.copy2(source, target)
 
+    formatted = format_hydrated(dest)
     print(f"hydrated {dest}")
+    if formatted:
+        print("  formatted:       cargo fmt --all")
+    else:
+        print("  formatted:       skipped (cargo/rustfmt not available)")
     print(f"  slug:            {slug}")
     print(f"  playful name:    {playful}")
     print(f"  accent:          {accent}")
