@@ -137,6 +137,14 @@ def rewrite_text(text: str, *, slug: str, playful: str, display_name: str, tagli
         "scripts/test_init_vertical.py      hydration unit test\n",
         "",
     )
+    text = text.replace(
+        "python3 scripts/init-vertical.py",
+        f"# scaffolded from ftooling/vertical-template for {slug}",
+    )
+    text = text.replace("Vertical Status", f"{display_name} Status")
+    text = text.replace("Vertical Details", f"{display_name} Details")
+    text = text.replace("Vertical Items", f"{display_name} Items")
+    text = text.replace("Vertical Activity", f"{display_name} Activity")
     replacements = [
         ("vertical-core", f"{slug}-core"),
         ("vertical-mcp", f"{slug}-mcp"),

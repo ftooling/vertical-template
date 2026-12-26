@@ -5,7 +5,7 @@ ships one `plugin/fcode-plugin.toml`. Version 2 is additive: the top-level
 identity and capability keys stay valid under the fcode plugin parser, and the
 new tables describe the vertical to the fcode v2 pack loader.
 
-The rules below mirror the fcode v1.0.6 host validator
+The rules below mirror the fcode host validator
 (`crates/fcode-plugin/src/manifest.rs`) and runtime
 (`crates/fcode-daemon/src/verticals.rs`). A pack that violates any allowlist is
 rejected at plugin load time.
@@ -110,3 +110,15 @@ shell.
 Panel payloads must match `docs/PANEL_JSON_CONTRACT.md` (schema_version 1,
 256 KiB, at most 500 entries per list, table rows matching column count, string
 cells at most 8192 characters).
+
+## SQLite ledger guidance
+
+If your vertical stores state in SQLite, always enable WAL mode and bounded
+lock waits right after opening the connection so concurrent CLI and MCP bridge
+calls never stall or fail with `database is locked` on ext4:
+
+```sql
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+PRAGMA busy_timeout = 30000;
+```
