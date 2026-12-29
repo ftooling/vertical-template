@@ -2,6 +2,11 @@
 
 Thanks for improving the ftooling vertical template.
 
+The shared way of working (issues, `/assign` and `/unassign`, pull requests,
+review and merge) is defined once in the organization
+[CONTRIBUTING.md](https://github.com/ftooling/.github/blob/main/CONTRIBUTING.md).
+This file holds only the technical rules for a derived vertical.
+
 ## Development checks
 
 ```bash
@@ -24,7 +29,6 @@ script (zero em-dash characters, zero committed secrets).
 - Keep every executable, MCP bridge command, and panel action command a bare
   name. Argument vectors are passed verbatim without a shell.
 - No em-dash characters (U+2014) in source, docs, comments or commits.
-- Commit identity is a human author; no AI or bot trailers.
 - New behaviour needs a test. Security-relevant changes need a negative test
   proving the fail-closed path.
 
