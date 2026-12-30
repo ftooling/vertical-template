@@ -41,7 +41,7 @@ TEXT_SUFFIXES = {
     ".css",
     ".html",
 }
-TEXT_NAMES = {"justfile", ".gitignore", ".editorconfig"}
+TEXT_NAMES = {"justfile", ".gitignore", ".editorconfig", ".gitattributes"}
 
 SLUG_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
 PLAYFUL_RE = re.compile(r"^f\*ck(?!c)[a-z0-9-]{1,31}$")
@@ -289,7 +289,11 @@ def hydrate(args: argparse.Namespace) -> Path:
                         for key, value in sorted(lock["tools"].items())
                     }
                     rewritten = json.dumps(lock, indent=2) + "\n"
-                target.write_text(rewritten, encoding="utf-8")
+                # Always emit LF: on Windows, Path.write_text() translates
+                # "\n" to os.linesep (CRLF), which breaks byte-exact checks
+                # such as the embedded schema-lock.json in hydrated packs.
+                with target.open("w", encoding="utf-8", newline="\n") as handle:
+                    handle.write(rewritten)
                 if source.suffix == ".sh":
                     target.chmod(0o755)
             else:

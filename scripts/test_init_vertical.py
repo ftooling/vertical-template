@@ -149,6 +149,13 @@ class HydrateTemplateTest(unittest.TestCase):
             self.assertIn("panel_snapshot", lock["tools"])
             self.assertNotIn("vertical_info", lock["tools"])
 
+            attributes = (dest / ".gitattributes").read_bytes()
+            self.assertIn(b"* text=auto eol=lf", attributes)
+            self.assertNotIn(b"\r", attributes)
+            for path in dest.rglob("*"):
+                if path.is_file():
+                    self.assertNotIn(b"\r", path.read_bytes(), str(path))
+
             for path in dest.rglob("*.rs"):
                 text = path.read_text(encoding="utf-8")
                 self.assertNotIn("vertical_core", text, str(path))
