@@ -6,6 +6,19 @@
 use std::path::Path;
 use std::process::Command;
 
+fn python_command() -> Command {
+    for candidate in ["python3", "python"] {
+        if Command::new(candidate)
+            .arg("--version")
+            .output()
+            .is_ok_and(|output| output.status.success())
+        {
+            return Command::new(candidate);
+        }
+    }
+    Command::new("python3")
+}
+
 #[test]
 fn hydration_scaffolds_a_clean_vertical() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -19,7 +32,7 @@ fn hydration_scaffolds_a_clean_vertical() {
     }
     let temp = tempfile::tempdir().expect("tempdir");
     let dest = temp.path().join("acme");
-    let output = Command::new("python3")
+    let output = python_command()
         .arg(&script)
         .args([
             "--slug",
@@ -47,6 +60,12 @@ fn hydration_scaffolds_a_clean_vertical() {
     assert!(dest.join("crates/acme-mcp/src/main.rs").is_file());
     assert!(dest.join("plugin/fcode-plugin.toml").is_file());
     assert!(dest.join(".github/workflows/ci.yml").is_file());
+    assert!(dest.join(".gitattributes").is_file());
+    let lock_bytes = std::fs::read(dest.join("crates/acme-mcp/schema-lock.json")).expect("lock");
+    assert!(
+        !lock_bytes.contains(&b'\r'),
+        "hydrated schema-lock.json must keep LF line endings"
+    );
     assert!(!dest.join("crates/vertical-core").exists());
     assert!(!dest.join("crates/vertical-mcp").exists());
     assert!(!dest.join("scripts/init-vertical.py").exists());

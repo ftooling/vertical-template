@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Furkan Köykıran
+#
+# Normalize line endings: LF in the repository and on every checkout, so
+# byte-exact fixtures such as crates/vertical-mcp/schema-lock.json match the
+# embedded copy regardless of core.autocrlf (see issue #4).
+# All tracked files are text. If a real binary file is ever added, mark it
+# here (for example `*.png binary`) before committing it so Git never
+# performs end-of-line conversion on it.
+* text=auto eol=lf

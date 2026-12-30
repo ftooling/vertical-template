@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import codecs
 import json
 import shutil
 import subprocess
@@ -16,6 +17,39 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "init-vertical.py"
+
+
+BINARY_SUFFIXES = {
+    ".bin", ".db", ".gz", ".ico", ".jpg", ".jpeg", ".png", ".pdf",
+    ".sqlite", ".sqlite3", ".webp", ".woff", ".woff2", ".zip",
+}
+ALWAYS_TEXT_NAMES = {"LICENSE", ".gitattributes"}
+
+
+def _is_binary(data: bytes) -> bool:
+    if b"\x00" in data:
+        return True
+    try:
+        codecs.getincrementaldecoder("utf-8")().decode(data)
+    except UnicodeDecodeError:
+        return True
+    return False
+
+
+def lf_violations(root: Path) -> list[str]:
+    """Return files containing CR bytes, skipping binary files copied verbatim."""
+    violations = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if path.name not in ALWAYS_TEXT_NAMES and (
+            path.suffix.lower() in BINARY_SUFFIXES or _is_binary(data)
+        ):
+            continue
+        if b"\r" in data:
+            violations.append(str(path))
+    return violations
 
 
 def contrast(first: str, second: str) -> float:
@@ -149,6 +183,11 @@ class HydrateTemplateTest(unittest.TestCase):
             self.assertIn("panel_snapshot", lock["tools"])
             self.assertNotIn("vertical_info", lock["tools"])
 
+            attributes = (dest / ".gitattributes").read_bytes()
+            self.assertIn(b"* text=auto eol=lf", attributes)
+            self.assertNotIn(b"\r", attributes)
+            self.assertEqual(lf_violations(dest), [])
+
             for path in dest.rglob("*.rs"):
                 text = path.read_text(encoding="utf-8")
                 self.assertNotIn("vertical_core", text, str(path))
@@ -200,6 +239,17 @@ class HydrateTemplateTest(unittest.TestCase):
                         cwd=dest,
                     )
                     self.assertEqual(fmt.returncode, 0, fmt.stdout + fmt.stderr)
+
+    def test_lf_check_ignores_binary_but_catches_text_cr(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "local.sqlite").write_bytes(b"SQLite format 3\x00\r\n\xff\xfe")
+            (root / "LICENSE").write_bytes(b"AGPL\n")
+            (root / ".gitattributes").write_bytes(b"* text=auto eol=lf\n")
+            self.assertEqual(lf_violations(root), [])
+
+            (root / "LICENSE").write_bytes(b"AGPL\r\n")
+            self.assertEqual(lf_violations(root), [str(root / "LICENSE")])
 
     def test_rejects_invalid_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
